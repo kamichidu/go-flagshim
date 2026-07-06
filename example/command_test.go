@@ -54,3 +54,36 @@ func Example_unknownSubcommand() {
 	// Usage of app:
 	// exit code: 2
 }
+
+// commandFunc adapts a plain function to the Command interface.
+type commandFunc func(context.Context, []string) error
+
+func (f commandFunc) Name() string { return "myapp" }
+func (f commandFunc) RegisterFlags(ctx context.Context, fs *flagshim.FlagSet) context.Context {
+	return ctx
+}
+func (f commandFunc) Run(ctx context.Context, args []string) error { return f(ctx, args) }
+
+func Example_commandFunc() {
+	// A simple commandFunc that executes directly as the root command.
+	cmd := commandFunc(func(ctx context.Context, args []string) error {
+		stdout := flagshim.MustStdoutFromContext(ctx)
+		fmt.Fprintf(stdout, "executing lightweight command with args: %v\n", args)
+		return nil
+	})
+
+	// Pass the function adapter directly to flagshim.Run.
+	code := flagshim.Run(
+		context.Background(),
+		os.Stdin,
+		os.Stdout,
+		os.Stdout,
+		cmd,
+		[]string{"myapp", "arg1", "arg2"},
+	)
+	fmt.Printf("exit code: %d\n", code)
+
+	// Output:
+	// executing lightweight command with args: [arg1 arg2]
+	// exit code: 0
+}

@@ -140,3 +140,53 @@ func mustFprintln(w io.Writer, a ...any) {
 		panic(err)
 	}
 }
+
+type commandFunc func(context.Context, []string) error
+
+func (f commandFunc) Name() string { return "myapp" }
+func (f commandFunc) RegisterFlags(ctx context.Context, fs *flagshim.FlagSet) context.Context {
+	return ctx
+}
+func (f commandFunc) Run(ctx context.Context, args []string) error { return f(ctx, args) }
+
+func TestFunctionAdapter_Integration(t *testing.T) {
+	type contextKey string
+	const testKey contextKey = "test-key"
+
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
+
+	expectedErr := errors.New("custom business failure")
+
+	fn := commandFunc(func(ctx context.Context, args []string) error {
+		// Verify standard stream helpers work inside the function
+		stdoutWriter := flagshim.MustStdoutFromContext(ctx)
+		mustFprintf(stdoutWriter, "args: %v", args)
+
+		// Verify the function receives execution context (e.g. we can check a value)
+		if ctx.Value(testKey) != "test-value" {
+			return errors.New("missing context value")
+		}
+
+		return expectedErr
+	})
+
+	ctx := context.WithValue(context.Background(), testKey, "test-value")
+	argv := []string{"myapp", "foo", "bar"}
+
+	// Pass commandFunc directly to Run
+	code := flagshim.Run(ctx, strings.NewReader(""), &stdout, &stderr, fn, argv)
+
+	// Verify returned errors follow normal Run error mapping (errors mapped to 1)
+	if code != 1 {
+		t.Errorf("expected exit code 1, got %d", code)
+	}
+
+	if stdout.String() != "args: [foo bar]" {
+		t.Errorf("expected stdout %q, got %q", "args: [foo bar]", stdout.String())
+	}
+
+	if !strings.Contains(stderr.String(), "Error: custom business failure") {
+		t.Errorf("expected stderr to contain custom business failure, got %q", stderr.String())
+	}
+}

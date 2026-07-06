@@ -72,6 +72,51 @@ func (c *HelloCommand) Run(ctx context.Context, args []string) error {
 
 This is intentionally close to the standard `flag` package.
 
+=== Lightweight Commands
+
+For simple commands that do not need custom flag registration or subcommands, you can define a lightweight function adapter to satisfy the `Command` interface.
+
+This leverages a common Go idiom: a named function type can implement interfaces by defining methods on itself. Doing so avoids the need to declare a struct type for simple commands, while still supporting `Name` and `RegisterFlags` where appropriate. Commands that require custom flag registration, subcommands, or retained state should continue to use struct types.
+
+The adapter can then be passed to `flagshim.Run` like any other command:
+
+[source,go]
+----
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+
+	"github.com/kamichidu/go-flagshim"
+)
+
+// commandFunc is an application-local adapter type that satisfies flagshim.Command.
+type commandFunc func(ctx context.Context, args []string) error
+
+func (f commandFunc) Name() string { return "myapp" }
+func (f commandFunc) RegisterFlags(ctx context.Context, fs *flagshim.FlagSet) context.Context { return ctx }
+func (f commandFunc) Run(ctx context.Context, args []string) error { return f(ctx, args) }
+
+func main() {
+	cmd := commandFunc(func(ctx context.Context, args []string) error {
+		stdout := flagshim.MustStdoutFromContext(ctx)
+		fmt.Fprintln(stdout, "hello")
+		return nil
+	})
+
+	os.Exit(flagshim.Run(
+		context.Background(),
+		os.Stdin,
+		os.Stdout,
+		os.Stderr,
+		cmd,
+		os.Args,
+	))
+}
+----
+
 `flagshim` extends the workflow around `flag.FlagSet` rather than replacing it.
 
 == Features
