@@ -22,9 +22,6 @@ func (c *StandardCompatCommand) RegisterFlags(ctx context.Context, fs *flagshim.
 	fs.BoolVar(&c.verbose, "verbose", false, "verbose output")
 	fs.IntVar(&c.port, "port", 8080, "port number")
 
-	// 2. The embedded *flag.FlagSet remains accessible whenever standard flag features are directly needed.
-	_ = fs.FlagSet.Lookup("config")
-
 	return ctx
 }
 

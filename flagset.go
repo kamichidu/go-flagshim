@@ -4,6 +4,7 @@ import (
 	"flag"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -32,13 +33,13 @@ func (fs *FlagSet) Alias(name, alias string) {
 		fs.primary = make(map[string][]string)
 	}
 
-	fl := fs.FlagSet.Lookup(name)
+	fl := fs.Lookup(name)
 	if fl == nil {
 		panic(fmt.Sprintf("flagshim: flag %q not found to create alias %q", name, alias))
 	}
 
 	// Bind the same underlying Value to the alias flag.
-	fs.FlagSet.Var(fl.Value, alias, fl.Usage)
+	fs.Var(fl.Value, alias, fl.Usage)
 
 	fs.aliases[alias] = name
 	fs.primary[name] = append(fs.primary[name], alias)
@@ -48,7 +49,7 @@ func (fs *FlagSet) Alias(name, alias string) {
 // It groups aliases together so that they are presented as a single logical option.
 func (fs *FlagSet) PrintDefaults() {
 	w := fs.Output()
-	fs.FlagSet.VisitAll(func(f *flag.Flag) {
+	fs.VisitAll(func(f *flag.Flag) {
 		// If it's an alias, skip printing it here because we print it alongside the primary flag.
 		if _, isAlias := fs.aliases[f.Name]; isAlias {
 			return
@@ -57,9 +58,7 @@ func (fs *FlagSet) PrintDefaults() {
 		// Collect all names (primary followed by its aliases)
 		var names []string
 		names = append(names, f.Name)
-		for _, alias := range fs.primary[f.Name] {
-			names = append(names, alias)
-		}
+		names = append(names, fs.primary[f.Name]...)
 
 		// Sort names shortest-first so single-character short options appear before long options.
 		sort.Slice(names, func(i, j int) bool {
@@ -92,24 +91,26 @@ func (fs *FlagSet) PrintDefaults() {
 		b.WriteString(strings.ReplaceAll(usage, "\n", "\n    \t"))
 
 		if !isZeroValue(f) {
+			b.WriteString(" (default ")
 			if strings.Contains(fmt.Sprintf("%T", f.Value), "string") {
-				b.WriteString(fmt.Sprintf(" (default %q)", f.DefValue))
+				b.WriteString(strconv.Quote(f.DefValue))
 			} else {
-				b.WriteString(fmt.Sprintf(" (default %s)", f.DefValue))
+				b.WriteString(f.DefValue)
 			}
+			b.WriteString(")")
 		}
 		b.WriteByte('\n')
-		fmt.Fprint(w, b.String())
+		writeDiagnostic(w, "%s", b.String())
 	})
 }
 
 // initUsage sets the default Usage function on the underlying FlagSet.
 func (fs *FlagSet) initUsage() {
-	fs.FlagSet.Usage = func() {
-		if fs.FlagSet.Name() == "" {
-			fmt.Fprintf(fs.Output(), "Usage:\n")
+	fs.Usage = func() {
+		if fs.Name() == "" {
+			writeDiagnostic(fs.Output(), "Usage:\n")
 		} else {
-			fmt.Fprintf(fs.Output(), "Usage of %s:\n", fs.FlagSet.Name())
+			writeDiagnostic(fs.Output(), "Usage of %s:\n", fs.Name())
 		}
 		fs.PrintDefaults()
 	}

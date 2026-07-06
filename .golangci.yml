@@ -8,3 +8,8 @@ linters:
     - errcheck
     - staticcheck
     - govet
+  exclusions:
+    rules:
+      - path: '^example/.*\.go'
+        linters:
+          - errcheck

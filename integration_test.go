@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 	"testing"
 
@@ -83,9 +84,9 @@ func (c *CreateApp) Run(ctx context.Context, args []string) error {
 	// Retrieve the explicit stdout writer from the standard context stream helpers!
 	w := flagshim.MustStdoutFromContext(ctx)
 	if appConf.Verbose {
-		fmt.Fprintln(w, "[VERBOSE] Starting creation...")
+		mustFprintln(w, "[VERBOSE] Starting creation...")
 	}
-	fmt.Fprintf(w, "Created resource %q in project %q\n", c.name, projConf.ProjectID)
+	mustFprintf(w, "Created resource %q in project %q\n", c.name, projConf.ProjectID)
 	return nil
 }
 
@@ -125,5 +126,17 @@ func TestIntegration_ValidationError(t *testing.T) {
 
 	if !strings.Contains(errBuf.String(), "Error: --name is required") {
 		t.Errorf("expected stderr to contain error about name, got: %s", errBuf.String())
+	}
+}
+
+func mustFprintf(w io.Writer, format string, args ...any) {
+	if _, err := fmt.Fprintf(w, format, args...); err != nil {
+		panic(err)
+	}
+}
+
+func mustFprintln(w io.Writer, a ...any) {
+	if _, err := fmt.Fprintln(w, a...); err != nil {
+		panic(err)
 	}
 }

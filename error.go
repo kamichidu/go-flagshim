@@ -3,6 +3,8 @@ package flagshim
 import (
 	"errors"
 	"flag"
+	"fmt"
+	"io"
 )
 
 // ParseError wraps an error returned during parsing alongside the active FlagSet.
@@ -53,4 +55,10 @@ func MapError(root Command, err error) int {
 	}
 
 	return 1
+}
+
+// writeDiagnostic is a helper to write diagnostic or usage output.
+// It centralizes the design decision that these output errors are non-fatal.
+func writeDiagnostic(w io.Writer, format string, args ...any) {
+	_, _ = fmt.Fprintf(w, format, args...)
 }

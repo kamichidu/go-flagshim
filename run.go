@@ -62,13 +62,13 @@ func Run(
 		// Parse error or strict subcommand error! Print error and usage to stderr.
 		var parseErr *ParseError
 		if errors.As(err, &parseErr) {
-			fmt.Fprintf(stderr, "Error: %v\n", parseErr.Err)
+			writeDiagnostic(stderr, "Error: %v\n", parseErr.Err)
 			if parseErr.FlagSet != nil {
 				parseErr.FlagSet.SetOutput(stderr)
 				parseErr.FlagSet.Usage()
 			}
 		} else {
-			fmt.Fprintf(stderr, "Error: %v\n", err)
+			writeDiagnostic(stderr, "Error: %v\n", err)
 		}
 		return MapError(root, err)
 	}
@@ -79,7 +79,7 @@ func Run(
 			var hookErr error
 			activeCtx, hookErr = pre.PreRun(activeCtx, activeFS.Args())
 			if hookErr != nil {
-				fmt.Fprintf(stderr, "Error: %v\n", hookErr)
+				writeDiagnostic(stderr, "Error: %v\n", hookErr)
 				return MapError(root, hookErr)
 			}
 		}
@@ -89,7 +89,7 @@ func Run(
 	leafCmd := path[len(path)-1]
 	err = leafCmd.Run(activeCtx, activeFS.Args())
 	if err != nil {
-		fmt.Fprintf(stderr, "Error: %v\n", err)
+		writeDiagnostic(stderr, "Error: %v\n", err)
 		return MapError(root, err)
 	}
 
@@ -99,7 +99,7 @@ func Run(
 		if post, ok := cmd.(PostHook); ok {
 			postErr := post.PostRun(activeCtx, activeFS.Args())
 			if postErr != nil {
-				fmt.Fprintf(stderr, "Error: %v\n", postErr)
+				writeDiagnostic(stderr, "Error: %v\n", postErr)
 				return MapError(root, postErr)
 			}
 		}
@@ -126,7 +126,7 @@ func traverseAndParse(ctx context.Context, cmd Command, args []string) ([]Comman
 		currentCtx = currentCmd.RegisterFlags(currentCtx, currentFS)
 
 		// Silence standard flag package's internal error/usage output during Parse
-		currentFS.FlagSet.SetOutput(io.Discard)
+		currentFS.SetOutput(io.Discard)
 
 		// Parse arguments for this level
 		err := currentFS.Parse(currentArgs)
