@@ -54,10 +54,20 @@ func (fs *FlagSet) PrintDefaults() {
 		}
 
 		// Collect all names (primary followed by its aliases)
+		// Prefixes with double hyphens '--' for names of length > 1, and single hyphen '-' for length == 1.
 		var names []string
-		names = append(names, "-"+f.Name)
+		if len(f.Name) > 1 {
+			names = append(names, "--"+f.Name)
+		} else {
+			names = append(names, "-"+f.Name)
+		}
+
 		for _, alias := range fs.primary[f.Name] {
-			names = append(names, "-"+alias)
+			if len(alias) > 1 {
+				names = append(names, "--"+alias)
+			} else {
+				names = append(names, "-"+alias)
+			}
 		}
 		prefix := "  " + strings.Join(names, ", ")
 
