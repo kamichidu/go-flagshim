@@ -101,6 +101,9 @@ func traverseAndParse(ctx context.Context, cmd Command, args []string) ([]Comman
 		// Let the command register its flags and contribute to the context
 		currentCtx = currentCmd.RegisterFlags(currentCtx, currentFS)
 
+		// Silence standard flag package's internal error/usage output during Parse
+		currentFS.FlagSet.SetOutput(io.Discard)
+
 		// Parse arguments for this level
 		err := currentFS.Parse(currentArgs)
 		if err != nil {

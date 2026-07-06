@@ -1,9 +1,11 @@
 package example_test
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/kamichidu/go-flagshim"
 )
@@ -47,4 +49,46 @@ func Example_parseErrors() {
 	//   -c, --config file
 	//     	path to configuration file (default "default.json")
 	// exit code: 2
+}
+
+func Example_usagePrintOnce() {
+	cmd := &ConfigCommand{}
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
+
+	// Case 1: Help output flow (-h / --help) -> goes strictly to stdout
+	_ = flagshim.Run(
+		context.Background(),
+		strings.NewReader(""),
+		&stdout,
+		&stderr,
+		cmd,
+		[]string{"--help"},
+	)
+
+	helpStdoutCount := strings.Count(stdout.String(), "Usage of app:")
+	helpStderrCount := strings.Count(stderr.String(), "Usage of app:")
+	fmt.Printf("help: stdout usage count = %d, stderr usage count = %d\n", helpStdoutCount, helpStderrCount)
+
+	// Reset buffers
+	stdout.Reset()
+	stderr.Reset()
+
+	// Case 2: Parse error flow -> goes strictly to stderr
+	_ = flagshim.Run(
+		context.Background(),
+		strings.NewReader(""),
+		&stdout,
+		&stderr,
+		cmd,
+		[]string{"--unknown-flag"},
+	)
+
+	errorStdoutCount := strings.Count(stdout.String(), "Usage of app:")
+	errorStderrCount := strings.Count(stderr.String(), "Usage of app:")
+	fmt.Printf("error: stdout usage count = %d, stderr usage count = %d\n", errorStdoutCount, errorStderrCount)
+
+	// Output:
+	// help: stdout usage count = 1, stderr usage count = 0
+	// error: stdout usage count = 0, stderr usage count = 1
 }
