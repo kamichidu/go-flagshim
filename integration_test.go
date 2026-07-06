@@ -5,11 +5,22 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"strings"
 	"testing"
 
 	"github.com/kamichidu/go-flagshim"
 )
+
+type appWriterKey struct{}
+
+func getStdout(ctx context.Context) io.Writer {
+	if w, ok := ctx.Value(appWriterKey{}).(io.Writer); ok {
+		return w
+	}
+	return os.Stdout
+}
 
 type AppConfig struct {
 	Verbose bool
@@ -80,10 +91,11 @@ func (c *CreateApp) Run(ctx context.Context, args []string) error {
 		return errors.New("--name is required")
 	}
 
+	w := getStdout(ctx)
 	if appConf.Verbose {
-		fmt.Fprintln(flagshim.Stdout, "[VERBOSE] Starting creation...")
+		fmt.Fprintln(w, "[VERBOSE] Starting creation...")
 	}
-	fmt.Fprintf(flagshim.Stdout, "Created resource %q in project %q\n", c.name, projConf.ProjectID)
+	fmt.Fprintf(w, "Created resource %q in project %q\n", c.name, projConf.ProjectID)
 	return nil
 }
 
@@ -91,18 +103,12 @@ func TestIntegration_Success(t *testing.T) {
 	var outBuf bytes.Buffer
 	var errBuf bytes.Buffer
 
-	oldStdout := flagshim.Stdout
-	oldStderr := flagshim.Stderr
-	flagshim.Stdout = &outBuf
-	flagshim.Stderr = &errBuf
-	defer func() {
-		flagshim.Stdout = oldStdout
-		flagshim.Stderr = oldStderr
-	}()
-
 	root := &RootApp{}
 	args := []string{"-v", "project", "-p", "my-project", "create", "-n", "my-bucket"}
-	code := flagshim.Run(context.Background(), root, args)
+
+	// App places its own writer in context
+	ctx := context.WithValue(context.Background(), appWriterKey{}, &outBuf)
+	code := flagshim.Run(ctx, strings.NewReader(""), &outBuf, &errBuf, root, args)
 
 	if code != 0 {
 		t.Errorf("expected exit code 0, got %d. stderr: %s", code, errBuf.String())
@@ -118,18 +124,11 @@ func TestIntegration_ValidationError(t *testing.T) {
 	var outBuf bytes.Buffer
 	var errBuf bytes.Buffer
 
-	oldStdout := flagshim.Stdout
-	oldStderr := flagshim.Stderr
-	flagshim.Stdout = &outBuf
-	flagshim.Stderr = &errBuf
-	defer func() {
-		flagshim.Stdout = oldStdout
-		flagshim.Stderr = oldStderr
-	}()
-
 	root := &RootApp{}
 	args := []string{"project", "-p", "my-project", "create"}
-	code := flagshim.Run(context.Background(), root, args)
+
+	ctx := context.WithValue(context.Background(), appWriterKey{}, &outBuf)
+	code := flagshim.Run(ctx, strings.NewReader(""), &outBuf, &errBuf, root, args)
 
 	if code != 1 {
 		t.Errorf("expected exit code 1, got %d", code)

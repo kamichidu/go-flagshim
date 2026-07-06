@@ -19,8 +19,8 @@ type Command interface {
 	) error
 }
 
-// ParentCommand represents a command that has subcommands.
-type ParentCommand interface {
+// CommandWithChildren represents a command that optionally exposes child commands.
+type CommandWithChildren interface {
 	Command
 
 	Commands() []Command

@@ -3,6 +3,7 @@ package example_test
 import (
 	"context"
 	"fmt"
+	"os"
 
 	"github.com/kamichidu/go-flagshim"
 )
@@ -25,9 +26,8 @@ func (c *AliasCommand) Run(ctx context.Context, args []string) error {
 }
 
 func Example_alias() {
-	// Running with the short alias flag -c
 	cmd := &AliasCommand{}
-	code := flagshim.Run(context.Background(), cmd, []string{"-c", "dev.json"})
+	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, []string{"-c", "dev.json"})
 	fmt.Printf("exit code: %d\n", code)
 
 	// Output:

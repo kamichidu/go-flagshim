@@ -26,11 +26,7 @@ func (c *ConfigCommand) Run(ctx context.Context, args []string) error {
 
 func Example_help() {
 	cmd := &ConfigCommand{}
-	oldStdout := flagshim.Stdout
-	flagshim.Stdout = os.Stdout
-	defer func() { flagshim.Stdout = oldStdout }()
-
-	code := flagshim.Run(context.Background(), cmd, []string{"--help"})
+	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, []string{"--help"})
 	fmt.Printf("exit code: %d\n", code)
 
 	// Output:
@@ -42,11 +38,7 @@ func Example_help() {
 
 func Example_parseErrors() {
 	cmd := &ConfigCommand{}
-	oldStderr := flagshim.Stderr
-	flagshim.Stderr = os.Stdout
-	defer func() { flagshim.Stderr = oldStderr }()
-
-	code := flagshim.Run(context.Background(), cmd, []string{"--unknown-flag"})
+	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, []string{"--unknown-flag"})
 	fmt.Printf("exit code: %d\n", code)
 
 	// Output:

@@ -6,41 +6,39 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"os"
-)
-
-var (
-	// Stdout is the writer used for stdout printing (e.g. Help usage).
-	Stdout io.Writer = os.Stdout
-
-	// Stderr is the writer used for stderr printing (e.g. Parse errors).
-	Stderr io.Writer = os.Stderr
 )
 
 // Run parses arguments and traverses the command tree, executing the selected command leaf.
-// It returns an exit code suitable for os.Exit.
-func Run(ctx context.Context, root Command, args []string) int {
+// It accepts process I/O explicitly (stdin, stdout, stderr) and returns an exit code suitable for os.Exit.
+func Run(
+	ctx context.Context,
+	stdin io.Reader,
+	stdout io.Writer,
+	stderr io.Writer,
+	root Command,
+	args []string,
+) int {
 	path, activeFS, activeCtx, err := traverseAndParse(ctx, root, args)
 	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
-			// Help requested! Print usage to Stdout.
+			// Help requested! Print usage to stdout.
 			if activeFS != nil {
-				activeFS.SetOutput(Stdout)
+				activeFS.SetOutput(stdout)
 				activeFS.Usage()
 			}
 			return MapError(root, err)
 		}
 
-		// Parse error! Print error and usage to Stderr.
+		// Parse error or strict subcommand error! Print error and usage to stderr.
 		var parseErr *ParseError
 		if errors.As(err, &parseErr) {
-			fmt.Fprintf(Stderr, "Error: %v\n", parseErr.Err)
+			fmt.Fprintf(stderr, "Error: %v\n", parseErr.Err)
 			if parseErr.FlagSet != nil {
-				parseErr.FlagSet.SetOutput(Stderr)
+				parseErr.FlagSet.SetOutput(stderr)
 				parseErr.FlagSet.Usage()
 			}
 		} else {
-			fmt.Fprintf(Stderr, "Error: %v\n", err)
+			fmt.Fprintf(stderr, "Error: %v\n", err)
 		}
 		return MapError(root, err)
 	}
@@ -51,7 +49,7 @@ func Run(ctx context.Context, root Command, args []string) int {
 			var hookErr error
 			activeCtx, hookErr = pre.PreRun(activeCtx, activeFS.Args())
 			if hookErr != nil {
-				fmt.Fprintf(Stderr, "Error: %v\n", hookErr)
+				fmt.Fprintf(stderr, "Error: %v\n", hookErr)
 				return MapError(root, hookErr)
 			}
 		}
@@ -61,7 +59,7 @@ func Run(ctx context.Context, root Command, args []string) int {
 	leafCmd := path[len(path)-1]
 	err = leafCmd.Run(activeCtx, activeFS.Args())
 	if err != nil {
-		fmt.Fprintf(Stderr, "Error: %v\n", err)
+		fmt.Fprintf(stderr, "Error: %v\n", err)
 		return MapError(root, err)
 	}
 
@@ -71,7 +69,7 @@ func Run(ctx context.Context, root Command, args []string) int {
 		if post, ok := cmd.(PostHook); ok {
 			postErr := post.PostRun(activeCtx, activeFS.Args())
 			if postErr != nil {
-				fmt.Fprintf(Stderr, "Error: %v\n", postErr)
+				fmt.Fprintf(stderr, "Error: %v\n", postErr)
 				return MapError(root, postErr)
 			}
 		}
@@ -104,7 +102,7 @@ func traverseAndParse(ctx context.Context, cmd Command, args []string) ([]Comman
 		}
 
 		// Check if we should traverse to a subcommand
-		parent, isParent := currentCmd.(ParentCommand)
+		parent, isParent := currentCmd.(CommandWithChildren)
 		if !isParent {
 			// Leaf command found
 			break

@@ -34,7 +34,7 @@ func (c *ChildCmd) Run(ctx context.Context, args []string) error {
 
 func Example_nestedCommands() {
 	root := &RootCmd{}
-	code := flagshim.Run(context.Background(), root, []string{"child", "foo", "bar"})
+	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, root, []string{"child", "foo", "bar"})
 	fmt.Printf("exit code: %d\n", code)
 
 	// Output:
@@ -44,12 +44,9 @@ func Example_nestedCommands() {
 
 func Example_unknownSubcommand() {
 	root := &RootCmd{}
-	oldStderr := flagshim.Stderr
-	flagshim.Stderr = os.Stdout
-	defer func() { flagshim.Stderr = oldStderr }()
 
-	// Calling an unknown subcommand "typo" on a ParentCommand "app"
-	code := flagshim.Run(context.Background(), root, []string{"typo"})
+	// Calling an unknown subcommand "typo" on a command implementing CommandWithChildren
+	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, root, []string{"typo"})
 	fmt.Printf("exit code: %d\n", code)
 
 	// Output:
