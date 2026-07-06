@@ -8,10 +8,26 @@ import (
 	"io"
 )
 
-// Run parses arguments and traverses the command tree, executing the selected command leaf.
-// It accepts process I/O explicitly (stdin, stdout, stderr) and the full argv (e.g. os.Args).
-// It returns an exit code suitable for os.Exit.
-// It automatically injects the provided standard streams into the context before traversal begins.
+// Run executes the command tree and returns a process exit code suitable for os.Exit.
+//
+// stdin, stdout, and stderr are explicit process streams. Run stores them in the
+// context before command traversal so commands may retrieve them with
+// MustStdinFromContext, MustStdoutFromContext, and MustStderrFromContext.
+//
+// argv must be the complete process argument vector, typically os.Args. The first
+// element, argv[0], is treated as the program name and ignored automatically. If
+// argv is nil or empty, Run behaves as if no command-line arguments were given.
+//
+// A typical main function is:
+//
+//	os.Exit(flagshim.Run(
+//		context.Background(),
+//		os.Stdin,
+//		os.Stdout,
+//		os.Stderr,
+//		root,
+//		os.Args,
+//	))
 func Run(
 	ctx context.Context,
 	stdin io.Reader,
@@ -25,8 +41,8 @@ func Run(
 	ctx = ContextWithStdout(ctx, stdout)
 	ctx = ContextWithStderr(ctx, stderr)
 
-	// Since argv represents the full os.Args, the first element (argv[0]) is the executable path/name.
-	// We slice argv[1:] to get the actual CLI arguments for command-tree traversal and flag-parsing!
+	// argv represents the complete process argument vector. argv[0], when present,
+	// is the executable path/name and is not passed to command traversal.
 	var actualArgs []string
 	if len(argv) > 1 {
 		actualArgs = argv[1:]
