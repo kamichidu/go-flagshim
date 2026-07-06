@@ -5,22 +5,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
-	"os"
 	"strings"
 	"testing"
 
 	"github.com/kamichidu/go-flagshim"
 )
-
-type appWriterKey struct{}
-
-func getStdout(ctx context.Context) io.Writer {
-	if w, ok := ctx.Value(appWriterKey{}).(io.Writer); ok {
-		return w
-	}
-	return os.Stdout
-}
 
 type AppConfig struct {
 	Verbose bool
@@ -91,7 +80,8 @@ func (c *CreateApp) Run(ctx context.Context, args []string) error {
 		return errors.New("--name is required")
 	}
 
-	w := getStdout(ctx)
+	// Retrieve the explicit stdout writer from the standard context stream helpers!
+	w := flagshim.MustStdoutFromContext(ctx)
 	if appConf.Verbose {
 		fmt.Fprintln(w, "[VERBOSE] Starting creation...")
 	}
@@ -106,9 +96,9 @@ func TestIntegration_Success(t *testing.T) {
 	root := &RootApp{}
 	args := []string{"-v", "project", "-p", "my-project", "create", "-n", "my-bucket"}
 
-	// App places its own writer in context
-	ctx := context.WithValue(context.Background(), appWriterKey{}, &outBuf)
-	code := flagshim.Run(ctx, strings.NewReader(""), &outBuf, &errBuf, root, args)
+	// Pass outBuf directly to flagshim.Run.
+	// flagshim.Run automatically registers the streams in context before traversal.
+	code := flagshim.Run(context.Background(), strings.NewReader(""), &outBuf, &errBuf, root, args)
 
 	if code != 0 {
 		t.Errorf("expected exit code 0, got %d. stderr: %s", code, errBuf.String())
@@ -127,8 +117,7 @@ func TestIntegration_ValidationError(t *testing.T) {
 	root := &RootApp{}
 	args := []string{"project", "-p", "my-project", "create"}
 
-	ctx := context.WithValue(context.Background(), appWriterKey{}, &outBuf)
-	code := flagshim.Run(ctx, strings.NewReader(""), &outBuf, &errBuf, root, args)
+	code := flagshim.Run(context.Background(), strings.NewReader(""), &outBuf, &errBuf, root, args)
 
 	if code != 1 {
 		t.Errorf("expected exit code 1, got %d", code)

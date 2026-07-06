@@ -10,6 +10,7 @@ import (
 
 // Run parses arguments and traverses the command tree, executing the selected command leaf.
 // It accepts process I/O explicitly (stdin, stdout, stderr) and returns an exit code suitable for os.Exit.
+// It automatically injects the provided standard streams into the context before traversal begins.
 func Run(
 	ctx context.Context,
 	stdin io.Reader,
@@ -18,6 +19,11 @@ func Run(
 	root Command,
 	args []string,
 ) int {
+	// Inject process streams explicitly into context.
+	ctx = ContextWithStdin(ctx, stdin)
+	ctx = ContextWithStdout(ctx, stdout)
+	ctx = ContextWithStderr(ctx, stderr)
+
 	path, activeFS, activeCtx, err := traverseAndParse(ctx, root, args)
 	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
