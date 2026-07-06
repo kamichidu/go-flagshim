@@ -3,6 +3,7 @@ package flagshim
 import (
 	"flag"
 	"fmt"
+	"sort"
 	"strings"
 )
 
@@ -54,22 +55,27 @@ func (fs *FlagSet) PrintDefaults() {
 		}
 
 		// Collect all names (primary followed by its aliases)
-		// Prefixes with double hyphens '--' for names of length > 1, and single hyphen '-' for length == 1.
 		var names []string
-		if len(f.Name) > 1 {
-			names = append(names, "--"+f.Name)
-		} else {
-			names = append(names, "-"+f.Name)
+		names = append(names, f.Name)
+		for _, alias := range fs.primary[f.Name] {
+			names = append(names, alias)
 		}
 
-		for _, alias := range fs.primary[f.Name] {
-			if len(alias) > 1 {
-				names = append(names, "--"+alias)
+		// Sort names shortest-first so single-character short options appear before long options.
+		sort.Slice(names, func(i, j int) bool {
+			return len(names[i]) < len(names[j])
+		})
+
+		// Prefixes with double hyphens '--' for names of length > 1, and single hyphen '-' for length == 1.
+		var formattedNames []string
+		for _, name := range names {
+			if len(name) > 1 {
+				formattedNames = append(formattedNames, "--"+name)
 			} else {
-				names = append(names, "-"+alias)
+				formattedNames = append(formattedNames, "-"+name)
 			}
 		}
-		prefix := "  " + strings.Join(names, ", ")
+		prefix := "  " + strings.Join(formattedNames, ", ")
 
 		name, usage := flag.UnquoteUsage(f)
 		if len(name) > 0 {

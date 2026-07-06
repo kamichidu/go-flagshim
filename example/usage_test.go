@@ -31,7 +31,7 @@ func Example_help() {
 
 	// Output:
 	// Usage of app:
-	//   --config, -c file
+	//   -c, --config file
 	//     	path to configuration file (default "default.json")
 	// exit code: 0
 }
@@ -44,7 +44,7 @@ func Example_parseErrors() {
 	// Output:
 	// Error: flag provided but not defined: -unknown-flag
 	// Usage of app:
-	//   --config, -c file
+	//   -c, --config file
 	//     	path to configuration file (default "default.json")
 	// exit code: 2
 }
