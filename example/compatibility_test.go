@@ -37,8 +37,8 @@ func Example_compatibility() {
 	cmd := &StandardCompatCommand{}
 
 	// 3. flagshim's FlagSet.Parse accepts standard flag syntax (both -- and -).
-	args := []string{"--config", "prod.json", "-verbose", "--port", "9090"}
-	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, args)
+	argv := []string{"compat", "--config", "prod.json", "-verbose", "--port", "9090"}
+	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, argv)
 	fmt.Printf("exit code: %d\n", code)
 
 	// Output:

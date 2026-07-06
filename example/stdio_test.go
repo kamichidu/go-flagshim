@@ -40,7 +40,7 @@ func Example_stdout() {
 		&stdout,
 		&stderr,
 		cmd,
-		nil,
+		[]string{"myapp"},
 	)
 
 	// Print the buffer contents to stdout so the Go Example engine captures it.
@@ -82,7 +82,7 @@ func Example_stderr() {
 		&stdout,
 		&stderr,
 		cmd,
-		nil,
+		[]string{"myapp"},
 	)
 
 	// Print the buffer contents to stdout so the Go Example engine captures it.
@@ -131,7 +131,7 @@ func Example_stdin() {
 		&stdout,
 		&stderr,
 		cmd,
-		nil,
+		[]string{"myapp"},
 	)
 
 	fmt.Print(stdout.String())

@@ -32,7 +32,7 @@ func (c *HookedCommand) PostRun(ctx context.Context, args []string) error {
 
 func Example_hooks() {
 	cmd := &HookedCommand{}
-	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, nil)
+	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, []string{"myapp"})
 	fmt.Printf("exit code: %d\n", code)
 
 	// Output:
@@ -59,7 +59,7 @@ func (c *FailingPreHookCommand) PreRun(ctx context.Context, args []string) (cont
 
 func Example_hooksFailing() {
 	cmd := &FailingPreHookCommand{}
-	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, nil)
+	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, []string{"myapp"})
 	fmt.Printf("exit code: %d\n", code)
 
 	// Output:

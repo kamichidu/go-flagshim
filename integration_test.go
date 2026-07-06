@@ -94,11 +94,11 @@ func TestIntegration_Success(t *testing.T) {
 	var errBuf bytes.Buffer
 
 	root := &RootApp{}
-	args := []string{"-v", "project", "-p", "my-project", "create", "-n", "my-bucket"}
+	argv := []string{"gcloud-shim", "-v", "project", "-p", "my-project", "create", "-n", "my-bucket"}
 
 	// Pass outBuf directly to flagshim.Run.
 	// flagshim.Run automatically registers the streams in context before traversal.
-	code := flagshim.Run(context.Background(), strings.NewReader(""), &outBuf, &errBuf, root, args)
+	code := flagshim.Run(context.Background(), strings.NewReader(""), &outBuf, &errBuf, root, argv)
 
 	if code != 0 {
 		t.Errorf("expected exit code 0, got %d. stderr: %s", code, errBuf.String())
@@ -115,9 +115,9 @@ func TestIntegration_ValidationError(t *testing.T) {
 	var errBuf bytes.Buffer
 
 	root := &RootApp{}
-	args := []string{"project", "-p", "my-project", "create"}
+	argv := []string{"gcloud-shim", "project", "-p", "my-project", "create"}
 
-	code := flagshim.Run(context.Background(), strings.NewReader(""), &outBuf, &errBuf, root, args)
+	code := flagshim.Run(context.Background(), strings.NewReader(""), &outBuf, &errBuf, root, argv)
 
 	if code != 1 {
 		t.Errorf("expected exit code 1, got %d", code)

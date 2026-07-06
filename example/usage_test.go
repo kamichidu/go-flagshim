@@ -28,7 +28,7 @@ func (c *ConfigCommand) Run(ctx context.Context, args []string) error {
 
 func Example_help() {
 	cmd := &ConfigCommand{}
-	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, []string{"--help"})
+	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, []string{"myapp", "--help"})
 	fmt.Printf("exit code: %d\n", code)
 
 	// Output:
@@ -40,7 +40,7 @@ func Example_help() {
 
 func Example_parseErrors() {
 	cmd := &ConfigCommand{}
-	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, []string{"--unknown-flag"})
+	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, []string{"myapp", "--unknown-flag"})
 	fmt.Printf("exit code: %d\n", code)
 
 	// Output:
@@ -63,7 +63,7 @@ func Example_usagePrintOnce() {
 		&stdout,
 		&stderr,
 		cmd,
-		[]string{"--help"},
+		[]string{"myapp", "--help"},
 	)
 
 	helpStdoutCount := strings.Count(stdout.String(), "Usage of app:")
@@ -81,7 +81,7 @@ func Example_usagePrintOnce() {
 		&stdout,
 		&stderr,
 		cmd,
-		[]string{"--unknown-flag"},
+		[]string{"myapp", "--unknown-flag"},
 	)
 
 	errorStdoutCount := strings.Count(stdout.String(), "Usage of app:")

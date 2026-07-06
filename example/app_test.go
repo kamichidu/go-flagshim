@@ -23,7 +23,7 @@ func (c *MinimalCommand) Run(ctx context.Context, args []string) error {
 
 func Example_minimal() {
 	cmd := &MinimalCommand{}
-	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, []string{"foo", "bar"})
+	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, []string{"myapp", "foo", "bar"})
 	fmt.Printf("exit code: %d\n", code)
 
 	// Output:

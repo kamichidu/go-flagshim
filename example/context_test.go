@@ -64,7 +64,7 @@ func (c *ChildWithCtx) Run(ctx context.Context, args []string) error {
 
 func Example_recursiveContextAccumulation() {
 	root := &RootWithCtx{}
-	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, root, []string{"-v", "child", "-f"})
+	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, root, []string{"root", "-v", "child", "-f"})
 	fmt.Printf("exit code: %d\n", code)
 
 	// Output:
@@ -119,7 +119,7 @@ func (c *CopyCommand) Run(ctx context.Context, args []string) error {
 
 func Example_keyedContextEscapeHatch() {
 	cmd := &CopyCommand{}
-	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, []string{"-s", "src.txt", "-t", "dst.txt"})
+	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, []string{"copy", "-s", "src.txt", "-t", "dst.txt"})
 	fmt.Printf("exit code: %d\n", code)
 
 	// Output:

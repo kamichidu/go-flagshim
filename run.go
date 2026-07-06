@@ -9,7 +9,8 @@ import (
 )
 
 // Run parses arguments and traverses the command tree, executing the selected command leaf.
-// It accepts process I/O explicitly (stdin, stdout, stderr) and returns an exit code suitable for os.Exit.
+// It accepts process I/O explicitly (stdin, stdout, stderr) and the full argv (e.g. os.Args).
+// It returns an exit code suitable for os.Exit.
 // It automatically injects the provided standard streams into the context before traversal begins.
 func Run(
 	ctx context.Context,
@@ -17,14 +18,21 @@ func Run(
 	stdout io.Writer,
 	stderr io.Writer,
 	root Command,
-	args []string,
+	argv []string,
 ) int {
 	// Inject process streams explicitly into context.
 	ctx = ContextWithStdin(ctx, stdin)
 	ctx = ContextWithStdout(ctx, stdout)
 	ctx = ContextWithStderr(ctx, stderr)
 
-	path, activeFS, activeCtx, err := traverseAndParse(ctx, root, args)
+	// Since argv represents the full os.Args, the first element (argv[0]) is the executable path/name.
+	// We slice argv[1:] to get the actual CLI arguments for command-tree traversal and flag-parsing!
+	var actualArgs []string
+	if len(argv) > 1 {
+		actualArgs = argv[1:]
+	}
+
+	path, activeFS, activeCtx, err := traverseAndParse(ctx, root, actualArgs)
 	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			// Help requested! Print usage to stdout.

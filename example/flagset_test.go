@@ -27,7 +27,7 @@ func (c *AliasCommand) Run(ctx context.Context, args []string) error {
 
 func Example_alias() {
 	cmd := &AliasCommand{}
-	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, []string{"-c", "dev.json"})
+	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, []string{"myapp", "-c", "dev.json"})
 	fmt.Printf("exit code: %d\n", code)
 
 	// Output:

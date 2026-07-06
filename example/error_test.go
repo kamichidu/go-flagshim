@@ -33,7 +33,7 @@ func (c *AppWithExitPolicy) MapError(err error) int {
 
 func Example_errorMapping() {
 	cmd := &AppWithExitPolicy{}
-	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, nil)
+	code := flagshim.Run(context.Background(), os.Stdin, os.Stdout, os.Stdout, cmd, []string{"myapp"})
 	fmt.Printf("exit code: %d\n", code)
 
 	// Output:
