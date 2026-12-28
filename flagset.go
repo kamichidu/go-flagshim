@@ -11,8 +11,9 @@ import (
 // FlagSet wraps standard *flag.FlagSet to support aliases and custom usage formatting.
 type FlagSet struct {
 	*flag.FlagSet
-	aliases map[string]string   // alias -> primary
-	primary map[string][]string // primary -> aliases
+	aliases  map[string]string   // alias -> primary
+	primary  map[string][]string // primary -> aliases
+	commands []Command
 }
 
 // NewFlagSet creates a new FlagSet with the given name and error handling.
@@ -113,6 +114,12 @@ func (fs *FlagSet) initUsage() {
 			writeDiagnostic(fs.Output(), "Usage of %s:\n", fs.Name())
 		}
 		fs.PrintDefaults()
+		if len(fs.commands) > 0 {
+			writeDiagnostic(fs.Output(), "Commands:\n")
+			for _, cmd := range fs.commands {
+				writeDiagnostic(fs.Output(), "  %s\n", cmd.Name())
+			}
+		}
 	}
 }
 

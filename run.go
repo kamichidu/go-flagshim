@@ -131,6 +131,11 @@ func traverseAndParse(ctx context.Context, cmd Command, args []string) ([]Comman
 		// Parse arguments for this level
 		err := currentFS.Parse(currentArgs)
 		if err != nil {
+			if errors.Is(err, flag.ErrHelp) {
+				if parent, ok := currentCmd.(CommandWithChildren); ok {
+					currentFS.commands = parent.Commands()
+				}
+			}
 			return path, currentFS, currentCtx, &ParseError{Err: err, FlagSet: currentFS}
 		}
 
@@ -140,6 +145,8 @@ func traverseAndParse(ctx context.Context, cmd Command, args []string) ([]Comman
 			// Leaf command found
 			break
 		}
+		children := parent.Commands()
+		currentFS.commands = children
 
 		remArgs := currentFS.Args()
 		if len(remArgs) == 0 {
@@ -149,7 +156,7 @@ func traverseAndParse(ctx context.Context, cmd Command, args []string) ([]Comman
 
 		subName := remArgs[0]
 		var subCmd Command
-		for _, sub := range parent.Commands() {
+		for _, sub := range children {
 			if sub.Name() == subName {
 				subCmd = sub
 				break
