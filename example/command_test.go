@@ -52,6 +52,8 @@ func Example_unknownSubcommand() {
 	// Output:
 	// Error: unknown command "typo"
 	// Usage of app:
+	// Commands:
+	//   child
 	// exit code: 2
 }
 
