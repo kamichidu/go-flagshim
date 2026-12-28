@@ -8,9 +8,11 @@ import (
 )
 
 type helpTestCommand struct {
-	name     string
-	children []Command
-	custom   bool
+	name          string
+	children      []Command
+	custom        bool
+	commandsCalls int
+	runCalls      int
 }
 
 func (c *helpTestCommand) Name() string { return c.name }
@@ -20,8 +22,28 @@ func (c *helpTestCommand) RegisterFlags(ctx context.Context, fs *FlagSet) contex
 	}
 	return ctx
 }
-func (c *helpTestCommand) Run(context.Context, []string) error { return nil }
-func (c *helpTestCommand) Commands() []Command                 { return c.children }
+func (c *helpTestCommand) Run(context.Context, []string) error {
+	c.runCalls++
+	return nil
+}
+func (c *helpTestCommand) Commands() []Command {
+	c.commandsCalls++
+	return c.children
+}
+
+func TestParentWithoutSubcommandDoesNotListCommands(t *testing.T) {
+	root := &helpTestCommand{name: "app", children: []Command{&helpTestCommand{name: "child"}}}
+	code := Run(context.Background(), nil, &bytes.Buffer{}, &bytes.Buffer{}, root, []string{"app"})
+	if code != 0 {
+		t.Fatalf("exit code = %d, want 0", code)
+	}
+	if root.commandsCalls != 0 {
+		t.Fatalf("Commands() calls = %d, want 0", root.commandsCalls)
+	}
+	if root.runCalls != 1 {
+		t.Fatalf("Run() calls = %d, want 1", root.runCalls)
+	}
+}
 
 func TestHelpListsDirectCommands(t *testing.T) {
 	root := &helpTestCommand{name: "app", children: []Command{

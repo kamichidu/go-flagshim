@@ -145,14 +145,14 @@ func traverseAndParse(ctx context.Context, cmd Command, args []string) ([]Comman
 			// Leaf command found
 			break
 		}
-		children := parent.Commands()
-		currentFS.commands = children
 
 		remArgs := currentFS.Args()
 		if len(remArgs) == 0 {
 			// No subcommand name provided, so the parent command itself is the leaf
 			break
 		}
+		children := parent.Commands()
+		currentFS.commands = children
 
 		subName := remArgs[0]
 		var subCmd Command
